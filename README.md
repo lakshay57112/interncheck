@@ -2,6 +2,8 @@
 
 **Paisa maanga? Pehle check karo.**
 
+**Live demo:** https://interncheck-u3nl.onrender.com (free server, so the first load can take up to a minute)
+
 InternCheck checks internship offers for fee scams. Paste a WhatsApp message, an email or an offer letter (or upload a screenshot or PDF). A team of AI agents runs background checks in parallel and returns a risk score from 0 to 100, with the evidence behind every point.
 
 ![InternCheck report for a fake "training kit fee" offer](docs/screenshot-desktop.png)
