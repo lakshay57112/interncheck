@@ -1,6 +1,7 @@
 """Reputation agent: what do people on Reddit, Quora, AmbitionBox and Glassdoor say?"""
 from __future__ import annotations
 
+import asyncio
 import re
 
 from ..brands import find_brand_by_name
@@ -76,15 +77,30 @@ async def run(facts: OfferFacts, ctx: Context) -> CheckResult:
     if not ctx.online:
         return CheckResult(agent=AGENT, title=TITLE, status="skipped", summary="Web search is off (offline mode)")
 
-    any_ok = False
-    # 1) Scam reports that mention the exact phone, UPI ID or email (strongest kind of evidence)
-    identifiers = [("UPI ID", "UPI ID", u) for u in facts.upi_ids[:1]] + [("phone number", "फ़ोन नंबर", p) for p in facts.phones[:1]]
+    # Exact phone / UPI ID / email in scam reports is the strongest evidence. Every search below runs at the
+    # same time, so one slow engine can't stack up delays.
+    identifiers = [("UPI ID", "UPI ID", u) for u in facts.upi_ids[:1]] + \
+                  [("phone number", "फ़ोन नंबर", p) for p in facts.phones[:1]]
     if facts.sender_email:
         identifiers.append(("email address", "ईमेल पता", facts.sender_email))
-    for kind, kind_hi, value in identifiers[:2]:
-        ctx.step(AGENT, f"Searching scam reports for this {kind}…")
-        resp = await web_search(f'"{value}" scam OR fraud OR fake', max_results=6)
-        any_ok = any_ok or resp.ok
+    identifiers = identifiers[:2]
+    brand = find_brand_by_name(name) if name else None
+
+    id_searches = [web_search(f'"{value}" scam OR fraud OR fake', max_results=6) for _, _, value in identifiers]
+    if brand:
+        name_searches = [web_search(f"fake {brand['name']} internship offer letter fee", max_results=5)]
+    elif name:
+        name_searches = [web_search(f'"{name}" internship scam OR fraud OR fake OR fee', max_results=8),
+                         web_search(f'"{name}" internship review', include_domains=REVIEW_SITES, max_results=8)]
+    else:
+        name_searches = []
+    target = f"\u201c{name}\u201d" if name else "the phone, UPI ID and email"
+    ctx.step(AGENT, f"Searching Reddit, Quora, review sites and scam reports for {target}\u2026")
+    responses = await asyncio.gather(*id_searches, *name_searches)
+    id_responses, name_responses = responses[:len(id_searches)], responses[len(id_searches):]
+    any_ok = any(r.ok for r in responses)
+
+    for (kind, kind_hi, value), resp in zip(identifiers, id_responses):
         hits = [r for r in resp.results if value.lower() in f"{r['title']} {r['snippet']}".lower()
                 and _COMPLAINT.search(f"{r['title']} {r['snippet']}")]
         if hits:
@@ -94,24 +110,18 @@ async def run(facts: OfferFacts, ctx: Context) -> CheckResult:
                                     params={"kind": kind, "kind_hi": kind_hi}))
 
     if not name:
-        status = "ok" if any_ok else "error"
-        return CheckResult(agent=AGENT, title=TITLE, status=status, summary="No company name to search",
-                           findings=findings, evidence=ev.items)
+        return CheckResult(agent=AGENT, title=TITLE, status="ok" if any_ok else "error",
+                           summary="No company name to search", findings=findings, evidence=ev.items)
 
-    brand = find_brand_by_name(name)
     if brand:
         # Big brands always have "scam" posts about people impersonating them, so don't score them here.
-        ctx.step(AGENT, f"Checking known fake-offer reports using the {brand['name']} name…")
-        resp = await web_search(f"fake {brand['name']} internship offer letter fee", max_results=5)
-        for r in resp.results[:2]:
+        for r in name_responses[0].results[:2]:
             ev.add("Reports of fake offers using this brand", r["title"][:140], url=r["url"], quote=r["snippet"][:180])
-        return CheckResult(agent=AGENT, title=TITLE, summary=f"{brand['name']} is a known brand; impersonation is checked separately",
-                           findings=findings, evidence=ev.items, status="ok" if resp.ok or any_ok else "error")
+        return CheckResult(agent=AGENT, title=TITLE,
+                           summary=f"{brand['name']} is a known brand; impersonation is checked separately",
+                           findings=findings, evidence=ev.items, status="ok" if any_ok else "error")
 
-    ctx.step(AGENT, f"Searching Reddit, Quora and review sites for “{name}”…")
-    r1 = await web_search(f'"{name}" internship scam OR fraud OR fake OR fee', max_results=8)
-    r2 = await web_search(f'"{name}" internship review', include_domains=REVIEW_SITES, max_results=8)
-    any_ok = any_ok or r1.ok or r2.ok
+    r1, r2 = name_responses
     if not (r1.ok or r2.ok):
         return CheckResult(agent=AGENT, title=TITLE, status="error", summary="Search engines unavailable right now",
                            findings=findings, evidence=ev.items)
@@ -134,7 +144,7 @@ async def run(facts: OfferFacts, ctx: Context) -> CheckResult:
     elif len(positives) >= 2:
         findings.append(Finding(code="POSITIVE_REVIEWS", evidence_ids=positive_ids))
     if not labelled:
-        eid = ev.add("No online footprint", f"No posts, reviews or pages about “{name}” on Reddit, Quora, "
+        eid = ev.add("No online footprint", f"No posts, reviews or pages about \u201c{name}\u201d on Reddit, Quora, "
                      "AmbitionBox, Glassdoor or the wider web")
         findings.append(Finding(code="NO_FOOTPRINT", evidence_ids=[eid]))
 

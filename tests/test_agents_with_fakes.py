@@ -128,3 +128,25 @@ def test_explanation_from_ai_goes_through_critic():
     verdict, notes = review(verdict, res.evidence, OFFER)
     assert all("definitely a scam" not in p.text for p in verdict.explanation)
     assert verdict.ai_provider == "fake-model"
+
+
+def test_search_skips_duckduckgo_after_a_failure(monkeypatch):
+    import dataclasses
+
+    from app import search
+
+    calls = {"ddgs": 0}
+
+    def broken_ddgs(query, max_results):
+        calls["ddgs"] += 1
+        raise TimeoutError("blocked")
+
+    online = dataclasses.replace(get_settings(), offline=False, tavily_api_key="")
+    monkeypatch.setattr(search, "get_settings", lambda: online)
+    monkeypatch.setattr(search, "_ddgs_search", broken_ddgs)
+    monkeypatch.setattr(search, "_ddgs_down_until", 0.0)
+
+    first = asyncio.run(search.web_search("cooldown test one"))
+    second = asyncio.run(search.web_search("cooldown test two"))
+    assert not first.ok and not second.ok
+    assert calls["ddgs"] == 1  # the second search didn't wait on DuckDuckGo again

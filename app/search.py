@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import time
 from dataclasses import dataclass, field
 from typing import Optional
 
@@ -11,13 +12,18 @@ from .storage import cache_get, cache_key, cache_set
 
 log = logging.getLogger("interncheck.search")
 
+# DuckDuckGo often blocks cloud servers. After a failure we skip it for a while instead of
+# making every check wait for the same timeout.
+DDGS_COOLDOWN_SECONDS = 600
+_ddgs_down_until = 0.0
+
 REVIEW_SITES = ["reddit.com", "quora.com", "ambitionbox.com", "glassdoor.co.in", "glassdoor.com", "linkedin.com"]
 
 
 def _ddgs_search(query: str, max_results: int) -> list[dict]:
     from ddgs import DDGS
 
-    rows = DDGS(timeout=10).text(query, region="in-en", safesearch="moderate", max_results=max_results)
+    rows = DDGS(timeout=6).text(query, region="in-en", safesearch="moderate", max_results=max_results)
     return [{"title": r.get("title", ""), "url": r.get("href", ""), "snippet": r.get("body", ""), "engine": "ddgs"}
             for r in rows or []]
 
@@ -53,11 +59,15 @@ async def web_search(query: str, include_domains: Optional[list[str]] = None, ma
     ddg_query = query
     if include_domains:
         ddg_query += " (" + " OR ".join(f"site:{d}" for d in include_domains) + ")"
-    try:
-        results = await asyncio.wait_for(asyncio.to_thread(_ddgs_search, ddg_query, max_results), timeout=15)
-        ok = True
-    except Exception as exc:
-        log.info("ddgs failed for %r: %s", query, str(exc)[:150])
+    global _ddgs_down_until
+    if time.time() >= _ddgs_down_until:
+        try:
+            results = await asyncio.wait_for(asyncio.to_thread(_ddgs_search, ddg_query, max_results), timeout=10)
+            ok = True
+        except Exception as exc:
+            _ddgs_down_until = time.time() + DDGS_COOLDOWN_SECONDS
+            log.warning("ddgs failed for %r (%s); skipping it for %ss", query, str(exc)[:120] or type(exc).__name__,
+                        DDGS_COOLDOWN_SECONDS)
     if include_domains:
         results = [r for r in results if any(d in r["url"] for d in include_domains)]
 
