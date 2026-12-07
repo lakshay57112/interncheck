@@ -1,0 +1,91 @@
+[
+  {
+    "id": "kit-fee",
+    "label": "WhatsApp 'kit fee' offer",
+    "emoji": "🔴",
+    "text": "Congratulations Rahul! 🎉\nYou have been SELECTED for the Python Developer Internship at SkillNest Technologies (Work From Home).\nStipend: ₹25,000/month + Internship Certificate + PPO opportunity\nNo interview required – you were selected directly based on your resume.\nTo confirm your seat, pay a refundable training kit fee of ₹2,999 to UPI ID skillnest.hr@ybl within 24 hours. Only 2 seats left!\nAfter payment, send the screenshot to HR Priya on WhatsApp: +91 98765 43210\nEmail: skillnest.careers@gmail.com\nWebsite: www.skillnestcareers.example\nTeam SkillNest Technologies",
+    "fixtures": {
+      "domain": {
+        "agent": "domain", "title": "Website & email", "status": "ok",
+        "summary": "skillnestcareers.example: 23 days old",
+        "findings": [
+          {"code": "FREE_EMAIL", "evidence_ids": ["DOM-1"], "params": {"domain": "gmail.com"}},
+          {"code": "DOMAIN_VERY_NEW", "evidence_ids": ["DOM-2"], "params": {"days": "23"}},
+          {"code": "NO_WAYBACK", "evidence_ids": ["DOM-3"], "params": {}}
+        ],
+        "evidence": [
+          {"id": "DOM-1", "agent": "domain", "title": "Free personal email", "detail": "Offer comes from skillnest.careers@gmail.com, not a company address"},
+          {"id": "DOM-2", "agent": "domain", "title": "Domain registration date", "detail": "skillnestcareers.example was registered 23 days ago"},
+          {"id": "DOM-3", "agent": "domain", "title": "No archive history", "detail": "The Wayback Machine has no saved copy of skillnestcareers.example"}
+        ]
+      },
+      "registry": {
+        "agent": "registry", "title": "Company registration", "status": "ok",
+        "summary": "Not found in public company records",
+        "findings": [{"code": "REG_NOT_FOUND", "evidence_ids": ["REG-1"], "params": {}}],
+        "evidence": [{"id": "REG-1", "agent": "registry", "title": "No registration record found", "detail": "Searched public MCA mirrors for “SkillNest Technologies”. Confirm on MCA's site before trusting this.", "url": "http://mca.gov.in/masterdata"}]
+      },
+      "reputation": {
+        "agent": "reputation", "title": "Online reputation", "status": "ok",
+        "summary": "No online presence found",
+        "findings": [{"code": "NO_FOOTPRINT", "evidence_ids": ["REP-1"], "params": {}}],
+        "evidence": [{"id": "REP-1", "agent": "reputation", "title": "No online footprint", "detail": "No posts, reviews or pages about “SkillNest Technologies” on Reddit, Quora, AmbitionBox, Glassdoor or the wider web"}]
+      }
+    }
+  },
+  {
+    "id": "fake-brand",
+    "label": "Offer using a big brand's name",
+    "emoji": "🎭",
+    "text": "Dear Candidate,\nGreetings from Infosys Limited!\nWe are pleased to inform you that you have been selected for the Infosys Digital Internship Program 2026 (Remote) as a Data Analyst Intern. Monthly stipend: ₹18,000.\nAs per company policy, every intern must pay ₹4,500 towards laptop allocation and onboarding verification before the joining date. The amount will be reimbursed with your first stipend.\nKindly make the payment to infosys.onboarding@okaxis and reply with the transaction ID.\nFor queries, write to infosys.hrdesk2026@gmail.com or visit www.infosys-careers.example\nRegards,\nTalent Acquisition Team, Infosys",
+    "fixtures": {
+      "domain": {
+        "agent": "domain", "title": "Website & email", "status": "ok",
+        "summary": "infosys-careers.example: 9 days old",
+        "findings": [
+          {"code": "FREE_EMAIL", "evidence_ids": ["DOM-1"], "params": {"domain": "gmail.com"}},
+          {"code": "DOMAIN_VERY_NEW", "evidence_ids": ["DOM-2"], "params": {"days": "9"}},
+          {"code": "NO_WAYBACK", "evidence_ids": ["DOM-3"], "params": {}}
+        ],
+        "evidence": [
+          {"id": "DOM-1", "agent": "domain", "title": "Free personal email", "detail": "Offer comes from infosys.hrdesk2026@gmail.com, not a company address"},
+          {"id": "DOM-2", "agent": "domain", "title": "Domain registration date", "detail": "infosys-careers.example was registered 9 days ago"},
+          {"id": "DOM-3", "agent": "domain", "title": "No archive history", "detail": "The Wayback Machine has no saved copy of infosys-careers.example"}
+        ]
+      },
+      "reputation": {
+        "agent": "reputation", "title": "Online reputation", "status": "ok",
+        "summary": "Infosys is a known brand; impersonation is checked separately",
+        "findings": [], "evidence": []
+      }
+    }
+  },
+  {
+    "id": "real-offer",
+    "label": "Genuine-looking offer",
+    "emoji": "🟢",
+    "text": "Subject: Internship Offer – Data Science Intern\nHi Ananya,\nThank you for completing the technical interview and the case study round with our team last week. We're happy to offer you the Data Science Intern role at Brightleaf Analytics for 6 months starting 5 January 2027 (hybrid, Bengaluru).\nStipend: ₹15,000 per month, paid on the 1st of every month.\nPlease note: Brightleaf never charges candidates any fee, deposit or charge at any stage of hiring. If anyone asks you for money in our name, please report it to us.\nPlease confirm your acceptance by replying to this email by 20 December. Your manager will be Karan Mehta (Lead Data Scientist).\nBest regards,\nPeople Team, Brightleaf Analytics\ncareers@brightleaf.example | www.brightleaf.example",
+    "fixtures": {
+      "domain": {
+        "agent": "domain", "title": "Website & email", "status": "ok",
+        "summary": "brightleaf.example: 7 years old",
+        "findings": [{"code": "DOMAIN_OLD", "evidence_ids": ["DOM-1"], "params": {"years": "7"}}],
+        "evidence": [
+          {"id": "DOM-1", "agent": "domain", "title": "Domain registration date", "detail": "brightleaf.example was registered about 7 years ago"},
+          {"id": "DOM-2", "agent": "domain", "title": "First archived", "detail": "Wayback Machine first saw brightleaf.example in 2019"}
+        ]
+      },
+      "registry": {
+        "agent": "registry", "title": "Company registration", "status": "ok",
+        "summary": "Found in public company records",
+        "findings": [{"code": "REG_ACTIVE", "evidence_ids": ["REG-1"], "params": {}}],
+        "evidence": [{"id": "REG-1", "agent": "registry", "title": "Registration record found", "detail": "Brightleaf Analytics — status: Active"}]
+      },
+      "reputation": {
+        "agent": "reputation", "title": "Online reputation", "status": "ok",
+        "summary": "No complaints found",
+        "findings": [], "evidence": []
+      }
+    }
+  }
+]

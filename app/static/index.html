@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>InternCheck — check an internship offer before you pay</title>
+  <meta name="description" content="Paste any internship offer. InternCheck looks for the warning signs of fee scams and shows you the evidence.">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234B3BAF'/%3E%3Cpath d='M9.5 16.5l4.5 4.5 8.5-9.5' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="InternCheck home">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="currentColor"/><path d="M9.5 16.5l4.5 4.5 8.5-9.5" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>InternCheck</span>
+    </a>
+    <div class="lang" role="group" aria-label="Language">
+      <button type="button" data-lang="en" aria-pressed="true">English</button>
+      <button type="button" data-lang="hi" aria-pressed="false">हिंदी</button>
+    </div>
+  </header>
+
+  <main class="page">
+    <section class="hero">
+      <h1 data-i18n="title">Check an internship offer before you pay.</h1>
+      <p data-i18n="lede">Paste the message, email or offer letter. InternCheck looks for the warning signs of fee scams and shows you the evidence.</p>
+    </section>
+
+    <form id="check-form" class="composer" autocomplete="off">
+      <label for="offer-text" class="sr-only" data-i18n="pasteLabel">Offer message or email</label>
+      <textarea id="offer-text" name="text" rows="8" data-i18n-placeholder="placeholder"
+                placeholder="Paste the WhatsApp message, email or offer letter here"></textarea>
+      <ul id="file-list" class="file-list" aria-live="polite"></ul>
+      <div class="composer-bar">
+        <label class="icon-btn" data-i18n-title="attach" title="Add screenshot or PDF">
+          <input id="offer-files" type="file" name="files" accept="image/png,image/jpeg,image/webp,image/heic,application/pdf" multiple>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.5 6.5l-7.8 7.8a2 2 0 102.8 2.8l7.8-7.8a4 4 0 10-5.7-5.7L5.8 11.4a6 6 0 108.5 8.5l5.2-5.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          <span class="sr-only" data-i18n="attach">Add screenshot or PDF</span>
+        </label>
+        <input id="offer-url" class="url-input" type="url" name="url" inputmode="url" data-i18n-placeholder="link" placeholder="Job post link (optional)" aria-label="Job post link">
+        <button id="check-btn" class="primary" type="submit" data-i18n="check">Check offer</button>
+      </div>
+    </form>
+    <p id="form-error" class="form-error" role="alert" hidden></p>
+
+    <div class="samples">
+      <span data-i18n="try">Try an example:</span>
+      <span id="sample-buttons" class="sample-buttons"></span>
+    </div>
+
+    <details id="progress" class="progress" hidden open>
+      <summary><span id="progress-summary"></span></summary>
+      <ol id="timeline" class="timeline" aria-live="polite"></ol>
+      <div id="notices" class="notices"></div>
+    </details>
+
+    <section id="report" class="report" hidden aria-live="polite">
+      <div class="result-head">
+        <p class="score"><span id="score-num">0</span><span class="score-of">/100</span></p>
+        <span id="level-pill" class="pill"></span>
+      </div>
+
+      <div class="meter" aria-hidden="true">
+        <div class="meter-track">
+          <span class="zone zone-low"></span><span class="zone zone-medium"></span><span class="zone zone-high"></span>
+          <span id="meter-marker" class="meter-marker"></span>
+        </div>
+        <div class="meter-scale"><span>0</span><span style="left:30%">30</span><span style="left:60%">60</span><span style="left:100%">100</span></div>
+      </div>
+
+      <h2 id="headline" class="headline"></h2>
+
+      <div class="actions">
+        <button id="listen-btn" type="button" class="btn">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16 9a4 4 0 010 6M18.5 6.5a7.5 7.5 0 010 11" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          <span data-i18n="listen">Listen</span>
+        </button>
+        <button id="report-btn" type="button" class="btn" data-i18n="report">Report this offer</button>
+        <span id="report-status" class="report-status" role="status"></span>
+      </div>
+
+      <section class="block">
+        <h3 data-i18n="why">Why</h3>
+        <ol id="why" class="why"></ol>
+      </section>
+
+      <div class="split">
+        <section id="breakdown-wrap" class="block">
+          <h3 data-i18n="breakdown">Score breakdown</h3>
+          <ul id="bars" class="bars"></ul>
+        </section>
+        <section id="fine-wrap" class="block" hidden>
+          <h3 data-i18n="fine">What looks fine</h3>
+          <ul id="fine" class="fine"></ul>
+        </section>
+      </div>
+
+      <details id="evidence-details" class="disclosure">
+        <summary><span data-i18n="evidence">Evidence</span> <span id="evidence-count" class="count"></span></summary>
+        <ul id="evidence" class="evidence"></ul>
+      </details>
+
+      <details class="disclosure">
+        <summary data-i18n="facts">What we read from the offer</summary>
+        <dl id="facts" class="facts"></dl>
+      </details>
+
+      <div id="unchecked-wrap" class="unchecked-wrap" hidden>
+        <h3 data-i18n="unchecked">Couldn't check</h3>
+        <ul id="unchecked" class="unchecked"></ul>
+      </div>
+
+      <section class="block next">
+        <h3 data-i18n="next">Next steps</h3>
+        <div class="segmented" role="tablist">
+          <button role="tab" type="button" aria-selected="true" data-tab="verify" data-i18n="tabVerify">Ask them to verify</button>
+          <button role="tab" type="button" aria-selected="false" data-tab="complaint" data-i18n="tabComplaint">Complaint</button>
+          <button role="tab" type="button" aria-selected="false" data-tab="warn" data-i18n="tabWarn">Warn friends</button>
+        </div>
+        <div class="draft">
+          <pre id="draft-text" tabindex="0"></pre>
+          <button id="copy-btn" type="button" class="btn btn-small" data-i18n="copy">Copy</button>
+        </div>
+      </section>
+
+      <p id="provider" class="provider"></p>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p data-i18n="footer">InternCheck shows warning signs, not legal findings. Genuine internships never ask you to pay. Report scams at cybercrime.gov.in or call 1930.</p>
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

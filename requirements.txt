@@ -1,0 +1,15 @@
+fastapi==0.165.2
+uvicorn[standard]==0.55.0
+httpx==0.29.0
+pydantic==2.14.4
+python-multipart==0.0.34
+python-dotenv==1.2.4
+langgraph==1.2.25
+google-genai==3.7.0
+groq==1.7.0
+tavily-python==0.8.5
+ddgs==9.16.1
+dnspython==2.9.2
+SQLAlchemy==2.1.10
+psycopg[binary]==3.3.9
+pypdf==7.3.0
