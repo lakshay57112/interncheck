@@ -41,6 +41,9 @@ const T = {
     agents: { intake: "Intake", forensics: "Message forensics", patterns: "Known scam patterns", domain: "Website & email", registry: "Company registration", reputation: "Online reputation", impersonation: "Impersonation", community: "User reports", judge: "Judge", critic: "Critic", actions: "Next steps" },
     reportFail: "Couldn't save the report. Try again in a minute.",
     neverPay: "Never pay to join an internship.",
+    wasRight: "Was this result right?",
+    thanks: "Thanks, that helps.",
+    feedbackFail: "Couldn't save your answer. Try again in a minute.",
   },
   hi: {
     title: "पैसे देने से पहले इंटर्नशिप ऑफ़र जाँचें।",
@@ -82,6 +85,9 @@ const T = {
     agents: { intake: "ऑफ़र पढ़ना", forensics: "मैसेज की जाँच", patterns: "जाने-पहचाने स्कैम", domain: "वेबसाइट और ईमेल", registry: "कंपनी रजिस्ट्रेशन", reputation: "ऑनलाइन साख", impersonation: "ब्रांड की नकल", community: "यूज़र रिपोर्ट", judge: "स्कोरिंग", critic: "सबूत की जाँच", actions: "आगे के कदम" },
     reportFail: "शिकायत सेव नहीं हो सकी। थोड़ी देर बाद फिर कोशिश करें।",
     neverPay: "इंटर्नशिप के लिए कभी पैसे न दें।",
+    wasRight: "क्या यह नतीजा सही था?",
+    thanks: "धन्यवाद, इससे मदद मिलेगी।",
+    feedbackFail: "जवाब सेव नहीं हो सका। थोड़ी देर बाद फिर कोशिश करें।",
   },
 };
 
@@ -256,6 +262,8 @@ function renderReport(result, fresh) {
     requestAnimationFrame(() => { marker.style.left = `${v.score}%`; });
     report.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
     $("#report-btn").disabled = false; $("#report-status").textContent = "";
+    $("#feedback").hidden = Boolean(result.simulated); $("#feedback-status").textContent = "";
+    document.querySelectorAll("[data-right]").forEach((b) => { b.disabled = false; });
     $("#evidence-details").open = false;
   } else {
     marker.style.left = `${v.score}%`;
@@ -374,6 +382,20 @@ $("#report-btn").addEventListener("click", async () => {
     $("#report-status").textContent = t("reportFail");
   }
 });
+
+document.querySelectorAll("[data-right]").forEach((btn) => btn.addEventListener("click", async () => {
+  if (!state.result?.facts) return;
+  const all = document.querySelectorAll("[data-right]");
+  all.forEach((b) => { b.disabled = true; });
+  try {
+    const res = await fetch("/api/feedback", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ facts: state.result.facts, report_token: state.result.report_token, was_right: btn.dataset.right === "true" }) });
+    if (!res.ok) throw new Error();
+    $("#feedback-status").textContent = t("thanks");
+  } catch {
+    all.forEach((b) => { b.disabled = false; });
+    $("#feedback-status").textContent = t("feedbackFail");
+  }
+}));
 
 applyLang();
 loadSamples();

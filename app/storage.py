@@ -9,6 +9,7 @@ import asyncio
 import hashlib
 import hmac
 import json
+import logging
 import time
 from functools import lru_cache
 from typing import Any
@@ -18,6 +19,7 @@ from sqlalchemy.dialects import postgresql, sqlite
 
 from .config import get_settings
 
+log = logging.getLogger("interncheck.storage")
 metadata = MetaData()
 
 cache_table = Table(
@@ -35,6 +37,17 @@ reports_table = Table(
     Column("entity_type", String(16), nullable=False),
     Column("entity_hash", String(64), nullable=False, index=True),
     Column("amount_inr", Integer, nullable=True),
+    Column("created_at", Float, nullable=False),
+)
+
+
+# One row per different offer, so checking the same message twice counts once. No offer text, only a salted hash.
+checks_table = Table(
+    "checks",
+    metadata,
+    Column("offer_hash", String(64), primary_key=True),
+    Column("level", String(8), nullable=False),
+    Column("was_right", Integer, nullable=True),  # the student's answer: 1 yes, 0 no, empty if not asked or skipped
     Column("created_at", Float, nullable=False),
 )
 
@@ -143,6 +156,53 @@ async def count_reports(entities: list[tuple[str, str]]) -> dict[str, int]:
         return await asyncio.to_thread(_count_reports_sync, entities)
     except Exception:
         return {}
+
+
+def offer_hash(facts: dict) -> str:
+    return entity_hash("offer", json.dumps(facts, sort_keys=True, ensure_ascii=False, default=str))
+
+
+def _record_check_sync(facts: dict, level: str) -> None:
+    key = offer_hash(facts)
+    with engine().begin() as conn:
+        insert = (postgresql if conn.dialect.name == "postgresql" else sqlite).insert(checks_table)
+        conn.execute(insert.values(offer_hash=key, level=level, created_at=time.time())
+                     .on_conflict_do_update(index_elements=["offer_hash"], set_={"level": level}))
+
+
+async def record_check(facts: dict | None, level: str | None) -> None:
+    """Count a finished check. Counting must never break a check."""
+    if not facts or not level:
+        return
+    try:
+        await asyncio.to_thread(_record_check_sync, facts, level)
+    except Exception:
+        log.warning("Could not count a check", exc_info=True)
+
+
+def _add_feedback_sync(facts: dict, was_right: bool) -> bool:
+    with engine().begin() as conn:
+        done = conn.execute(checks_table.update().where(checks_table.c.offer_hash == offer_hash(facts))
+                            .values(was_right=int(was_right)))
+    return done.rowcount > 0
+
+
+async def add_feedback(facts: dict, was_right: bool) -> bool:
+    """Save the student's answer for this offer. A second answer replaces the first."""
+    return await asyncio.to_thread(_add_feedback_sync, facts, was_right)
+
+
+def _stats_sync() -> dict[str, int]:
+    c = checks_table.c
+    with engine().begin() as conn:
+        levels = dict(conn.execute(select(c.level, func.count()).group_by(c.level)).all())
+        answers = dict(conn.execute(select(c.was_right, func.count()).where(c.was_right.is_not(None)).group_by(c.was_right)).all())
+    return {"offers_checked": sum(levels.values()), "high": levels.get("high", 0), "medium": levels.get("medium", 0),
+            "low": levels.get("low", 0), "feedback_right": answers.get(1, 0), "feedback_wrong": answers.get(0, 0)}
+
+
+async def stats() -> dict[str, int]:
+    return await asyncio.to_thread(_stats_sync)
 
 
 def report_token(facts: dict) -> str:

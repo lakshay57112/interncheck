@@ -57,3 +57,46 @@ def test_bad_upload_type_rejected():
 def test_link_fetcher_blocks_private_addresses(url):
     with pytest.raises(UnsafeURL):
         asyncio.run(safe_fetch_text(url))
+
+
+OFFER = "Selected at Countme Labs Pvt Ltd. Pay Rs 1,200 kit fee to countme.pay@ybl today."
+
+
+def _stats():
+    return client.get("/api/stats").json()
+
+
+def test_each_offer_is_counted_once_and_samples_never():
+    before = _stats()["offers_checked"]
+    client.post("/api/check/json", data={"sample_id": "kit-fee"})
+    client.post("/api/check/json", data={"text": OFFER})
+    with client.stream("POST", "/api/check", data={"text": OFFER}) as r:
+        list(r.iter_lines())
+    assert _stats()["offers_checked"] == before + 1
+
+
+def test_feedback_needs_a_real_check_and_the_last_answer_wins():
+    result = client.post("/api/check/json", data={"text": OFFER.replace("Countme", "Feedback")}).json()
+    body = {"facts": result["facts"], "report_token": result["report_token"], "was_right": False}
+    before = _stats()
+    assert client.post("/api/feedback", json={**body, "report_token": "nope"}).status_code == 403
+    assert client.post("/api/feedback", json=body).json() == {"ok": True}
+    assert client.post("/api/feedback", json={**body, "was_right": True}).json() == {"ok": True}
+    after = _stats()
+    assert after["feedback_right"] == before["feedback_right"] + 1
+    assert after["feedback_wrong"] == before["feedback_wrong"]
+
+
+def test_checking_again_keeps_the_answer():
+    text = OFFER.replace("Countme", "Again")
+    result = client.post("/api/check/json", data={"text": text}).json()
+    client.post("/api/feedback", json={"facts": result["facts"], "report_token": result["report_token"], "was_right": True})
+    before = _stats()
+    client.post("/api/check/json", data={"text": text})
+    assert _stats() == before
+
+
+def test_feedback_on_a_sample_is_refused():
+    result = client.post("/api/check/json", data={"sample_id": "fake-brand"}).json()
+    r = client.post("/api/feedback", json={"facts": result["facts"], "report_token": result["report_token"], "was_right": True})
+    assert r.status_code == 404

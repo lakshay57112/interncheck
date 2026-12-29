@@ -19,7 +19,7 @@ from .agents.community import report_entities
 from .config import get_settings
 from .pipeline import CheckRequest, run_check, samples, stream_check
 from .schemas import OfferFacts
-from .storage import add_report, engine, valid_report_token
+from .storage import add_feedback, add_report, engine, record_check, stats, valid_report_token
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("interncheck")
@@ -99,6 +99,17 @@ async def _build_request(text: str, url: str, lang: str, sample_id: Optional[str
     return CheckRequest(text=text, url=url, lang=lang, sample_id=sample_id or None, live=live, files=loaded)
 
 
+async def _count(event: dict) -> None:
+    if event.get("type") == "verdict" and not event.get("simulated"):  # the built-in samples are not real offers
+        await record_check(event.get("facts"), (event.get("verdict") or {}).get("level"))
+
+
+@app.get("/api/stats")
+async def get_stats() -> dict:
+    """How many different offers were checked, and what students said about the results."""
+    return await stats()
+
+
 @app.post("/api/check")
 async def check_stream(
     request: Request,
@@ -116,6 +127,7 @@ async def check_stream(
 
     async def events():
         async for event in stream_check(req):
+            await _count(event)
             yield f"data: {json.dumps(event, ensure_ascii=False, default=str)}\n\n"
 
     return StreamingResponse(events(), media_type="text/event-stream",
@@ -136,7 +148,9 @@ async def check_json(
     if rate_limited(request):
         raise HTTPException(429, "Too many checks from your network. Please wait a few minutes.")
     req = await _build_request(text, url, lang, sample_id, live, files or [])
-    return JSONResponse(await run_check(req))
+    result = await run_check(req)
+    await _count(result)
+    return JSONResponse(result)
 
 
 class ReportIn(BaseModel):
@@ -157,6 +171,24 @@ async def report(body: ReportIn, request: Request) -> dict:
     saved = await add_report(entities, body.amount_paid_inr)
     return {"ok": True, "saved": saved,
             "message": "Thanks. Other students who check this offer will now see your report."}
+
+
+class FeedbackIn(BaseModel):
+    facts: OfferFacts
+    report_token: str = ""
+    was_right: bool
+
+
+@app.post("/api/feedback")
+async def feedback(body: FeedbackIn, request: Request) -> dict:
+    if rate_limited(request):
+        raise HTTPException(429, "Too many requests. Please wait a few minutes.")
+    facts = body.facts.model_dump()
+    if not valid_report_token(facts, body.report_token):
+        raise HTTPException(403, "Run a check first, then answer from the results page.")
+    if not await add_feedback(facts, body.was_right):
+        raise HTTPException(404, "This check was not counted, so there is nothing to answer.")
+    return {"ok": True}
 
 
 @app.post("/telegram/webhook")

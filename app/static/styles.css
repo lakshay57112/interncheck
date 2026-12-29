@@ -160,6 +160,8 @@ textarea::placeholder, .url-input::placeholder { color: var(--faint); }
 .btn:disabled { opacity: .55; cursor: default; }
 .btn svg { width: 18px; height: 18px; }
 .btn-small { height: 32px; padding: 0 .7rem; font-size: .88rem; }
+.feedback[hidden] { display: none; }
+.feedback { margin-top: .75rem; }
 .report-status { color: var(--muted); font-size: .92rem; }
 
 .block { margin-top: 2.25rem; }
