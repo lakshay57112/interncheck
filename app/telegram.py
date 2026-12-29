@@ -10,6 +10,7 @@ import logging
 from .config import get_settings
 from .net import client
 from .pipeline import CheckRequest, run_check
+from .storage import record_check
 
 log = logging.getLogger("interncheck.telegram")
 _lang: dict[int, str] = {}  # chat_id -> "en" / "hi" (resets on restart; fine for a bot this simple)
@@ -91,4 +92,5 @@ async def handle_update(update: dict) -> None:
     lang = _lang.get(chat_id, "en")
     await send(chat_id, "\U0001F50D जाँच हो रही है…" if lang == "hi" else "\U0001F50D Checking this offer…")
     result = await run_check(CheckRequest(text=text, files=files, lang=lang))
+    await record_check(result.get("facts"), (result.get("verdict") or {}).get("level"))
     await send(chat_id, format_verdict(result, lang))
